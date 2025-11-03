@@ -1,0 +1,11 @@
+{
+  "version": "be069276b45ac0143746a5f46deba0478ec0333a3bb0e1fb0227cc4a7b5bc910",
+  "input": {
+    "prompt": "{{$node[\"Webhook\"].json[\"query\"][\"prompt\"]}}",
+    "image_input": "{{$node[\"HTTP Request1\"].json[\"data\"][\"url\"]}}",
+    "aspect_ratio": "4:3",
+    "num_inference_steps": 30,
+    "guidance_scale": 7.5,
+    "enhance_prompt": true
+  }
+}

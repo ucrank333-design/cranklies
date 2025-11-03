@@ -1,0 +1,223 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "path": "image-edit",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.imgbb.com/1/upload",
+        "options": {
+          "body": {
+            "contentType": "multipart/form-data",
+            "data": "={{ { \"key\": \"YOUR_IMGBB_API_KEY\", \"image\": { \"value\": \"={{$binary.data}}\", \"options\": { \"filename\": \"image.jpg\" } } } }}"
+          }
+        }
+      },
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.replicate.com/v1/predictions",
+        "authentication": "headerAuth",
+        "options": {},
+        "bodyParameters": "={{ { \"version\": \"be069276b45ac0143746a5f46deba0478ec0333a3bb0e1fb0227cc4a7b5bc910\", \"input\": { \"prompt\": \"{{$node[\\\"Webhook\\\"].json[\\\"query\\\"][\\\"prompt\\\"]}}\", \"image_input\": \"{{$node[\\\"HTTP Request1\\\"].json[\\\"data\\\"][\\\"url\\\"]}}\", \"aspect_ratio\": \"4:3\", \"num_inference_steps\": 30, \"guidance_scale\": 7.5, \"enhance_prompt\": true } } }}",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token YOUR_REPLICATE_API_KEY"
+            }
+          ]
+        }
+      },
+      "name": "Create Replicate Prediction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{$node[\\\"Create Replicate Prediction\\\"].json[\\\"urls\\\"][\\\"get\\\"]}}",
+        "authentication": "headerAuth",
+        "options": {},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token YOUR_REPLICATE_API_KEY"
+            }
+          ]
+        }
+      },
+      "name": "Check Prediction Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "time": 5,
+        "unit": "seconds"
+      },
+      "name": "Wait 5 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "return { result: $node[\\\"Check Prediction Status\\\"].json[\\\"output\\\"][0] };"
+      },
+      "name": "FinalCode",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "body": "={{$node[\\\"FinalCode\\\"].json[\\\"result\\\"]}}"
+      },
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.webhookResponse",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$node[\\\"Check Prediction Status\\\"].json[\\\"status\\\"]}}",
+              "operation": "equal",
+              "value2": "succeeded"
+            }
+          ]
+        }
+      },
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Create Replicate Prediction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Replicate Prediction": {
+      "main": [
+        [
+          {
+            "node": "Wait 5 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Prediction Status": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Check Prediction Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FinalCode": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "FinalCode",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 5 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
